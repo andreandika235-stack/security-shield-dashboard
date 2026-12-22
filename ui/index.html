@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Revan Local Hub — Security & System Shield</title>
+<style>
+  :root {
+    --bg-canvas: #090d1a;
+    --bg-rail: #0d1224;
+    --surface: #12182e;
+    --surface-raised: #171f3b;
+    --surface-inset: #0a0e1c;
+    --border: rgba(148, 163, 184, 0.12);
+    --border-glow: rgba(139, 92, 246, 0.32);
+    --shadow-out: 8px 8px 20px rgba(3, 5, 12, 0.65), -4px -4px 12px rgba(30, 41, 82, 0.22);
+    --shadow-in: inset 3px 3px 8px rgba(3, 5, 12, 0.7), inset -2px -2px 6px rgba(36, 48, 94, 0.18);
+    --blue: #38bdf8;
+    --violet: #a855f7;
+    --ok: #34d399;
+    --bad: #f87171;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg-canvas);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  /* Left Sidebar Dock */
+  .rail {
+    width: 68px;
+    background: var(--bg-rail);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px 11px;
+    gap: 10px;
+    flex-shrink: 0;
+    transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+  }
+  .rail.expanded { width: 196px; }
+  .rail-logo {
+    width: 44px; height: 44px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--blue), var(--violet));
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.38);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .nav-btn span { font-size: 0.84rem; font-weight: 600; opacity: 0; transition: opacity 0.2s ease; }
+  .rail.expanded .nav-btn span { opacity: 1; }
+  .nav-btn svg { flex-shrink: 0; }
+  .nav-btn:hover { background: var(--surface); color: var(--text); }
+  .nav-btn.active {
+    background: var(--surface-raised);
+    color: var(--blue);
+    border-color: var(--border-glow);
+    box-shadow: var(--shadow-out);
+  }
+  .rail-spacer { flex: 1; }
+
+  /* Main Canvas */
+  .main {
+    flex: 1;
+    padding: 22px 26px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .title-wrap h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+  .title-wrap p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-in);
+    font-size: 0.76rem;
+    color: var(--blue);
+    font-weight: 600;
+  }
+
+  /* Tactile Cards */
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  @media (max-width: 600px) {
+    .rail { width: 56px; padding: 12px 0; }
+    .nav-btn, .rail-logo { width: 38px; height: 38px; border-radius: 10px; }
+    .main { padding: 14px 16px; }
+    .big-num { font-size: 1.65rem; }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow-out);
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .big-num { font-size: 2.15rem; font-weight: 700; letter-spacing: -0.02em; }
+  .sub-num { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .bar-bg {
+    height: 8px; border-radius: 99px;
+    background: var(--surface-inset);
+    box-shadow: var(--shadow-in);
+    margin-top: 12px; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; width: 0%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--blue), var(--violet));
+    transition: width 0.4s ease;
+  }
+
+  .row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.85rem;
+  }
+  .row:last-child { border-bottom: none; }
+  .badge {
+    font-size: 0.72rem; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+  }
+  .badge.ok { background: rgba(52,211,153,0.14); color: var(--ok); border: 1px solid rgba(52,211,153,0.3); }
+  .badge.bad { background: rgba(248,113,113,0.14); color: var(--bad); border: 1px solid rgba(248,113,113,0.3); }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  button.btn {
+    min-height: 40px; padding: 0 15px; border-radius: 12px; border: none;
+    font-size: 0.82rem; font-weight: 600; color: #fff; cursor: pointer;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+    transition: transform 0.14s ease, opacity 0.14s ease;
+  }
+  button.btn:hover { transform: translateY(-1px); opacity: 0.94; }
+  button.btn:disabled { opacity: 0.5; cursor: wait; transform: none; }
+  button.btn.tactile {
+    background: var(--surface-raised);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-out);
+  }
+
+  .inset-box {
+    background: var(--surface-inset);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-in);
+    border-radius: 12px;
+    padding: 11px 13px;
+    font-family: Consolas, monospace;
+    font-size: 0.75rem;
+    color: #cbd5e1;
+    max-height: 130px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    line-height: 1.45;
+  }
+  .ai-bar { display: flex; gap: 10px; margin-bottom: 10px; }
+  .ai-bar input {
+    flex: 1; min-height: 42px; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface-inset);
+    box-shadow: var(--shadow-in); color: var(--text); font-size: 0.86rem; outline: none;
+  }
+  .ai-bar input:focus { border-color: var(--border-glow); }
+  .toast { font-size: 0.78rem; color: var(--blue); min-height: 18px; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <aside class="rail" id="sidebar">
+    <div class="rail-logo" title="Buka/Tutup Sidebar" onclick="document.getElementById('sidebar').classList.toggle('expanded')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <button class="nav-btn active" title="Semua" onclick="switchTab('all', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-btn" title="Proteksi & RAM" onclick="switchTab('sec', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>
+      <span>Proteksi & RAM</span>
+    </button>
+    <button class="nav-btn" title="AI Lokal (Ollama)" onclick="switchTab('ai', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>AI Lokal</span>
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="nav-btn" title="Segarkan Semua" onclick="refreshMetrics();refreshSecurity();">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <span>Segarkan</span>
+    </button>
+  </aside>
+
+  <main class="main" id="sec-top">
+    <header>
+      <div class="title-wrap">
+        <h1>Revan Local Hub</h1>
+        <p id="host-info">Memuat telemetri perangkat...</p>
+      </div>
+      <div class="pill">Mode Hybrid • Rust Native</div>
+    </header>
+
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-head"><span>CPU Usage</span><span id="cpu-pct">0%</span></div>
+        <div class="big-num" id="cpu-val">--%</div>
+        <div class="sub-num" id="uptime-sub">Uptime: -- jam</div>
+        <div class="bar-bg"><div class="bar-fill" id="cpu-bar"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>RAM Terpakai</span><span id="ram-pct">0%</span></div>
+        <div class="big-num" id="ram-val">-- GB</div>
+        <div class="sub-num" id="ram-sub">dari -- GB</div>
+        <div class="bar-bg"><div class="bar-fill" id="ram-bar"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>SSD Drive C:</span><span id="disk-pct">0%</span></div>
+        <div class="big-num" id="disk-val">-- GB</div>
+        <div class="sub-num" id="disk-sub">tersisa dari -- GB</div>
+        <div class="bar-bg"><div class="bar-fill" id="disk-bar"></div></div>
+      </div>
+    </section>
+
+    <section class="grid-2" id="sec-sec">
+      <div class="card">
+        <div class="card-head"><span>Proteksi, RAM Trimmer & Backup</span></div>
+        <div class="row"><span>Microsoft Defender</span><span class="badge ok" id="st-def">...</span></div>
+        <div class="row"><span>Real-Time Protection</span><span class="badge ok" id="st-rt">...</span></div>
+        <div class="row"><span>Firewall Public (Block)</span><span class="badge ok" id="st-fw">...</span></div>
+        <div class="row"><span>Hermes Agent (v1.0.8)</span><span class="badge ok" id="st-hermes">...</span></div>
+        <div class="row"><span>C:\LocalBackup</span><span id="st-bak" style="font-size:0.78rem;color:var(--muted)">...</span></div>
+        <div class="btn-row">
+          <button class="btn" id="btn-trim" onclick="triggerTrim()">Pangkas RAM (1-Klik)</button>
+          <button class="btn tactile" id="btn-backup" onclick="triggerBackup()">Backup Lokal</button>
+          <button class="btn tactile" id="btn-clean" onclick="triggerClean()">Bersihkan Jejak</button>
+        </div>
+        <div class="card-head" style="margin-top:16px;margin-bottom:4px;"><span>Pintas Kerja & Privasi</span></div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn tactile" onclick="openApp('obsidian')">Obsidian</button>
+          <button class="btn tactile" onclick="openApp('zotero')">Zotero</button>
+          <button class="btn tactile" onclick="openApp('jasp')">JASP</button>
+          <button class="btn tactile" onclick="openApp('mullvad')">Mullvad</button>
+          <button class="btn tactile" onclick="openApp('tor')">Tor</button>
+          <button class="btn tactile" onclick="loadJournals()">Jurnal PDF</button>
+        </div>
+        <div class="toast" id="action-toast"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>NVMe SMART & Log Gatekeeper</span></div>
+        <div class="inset-box" id="smart-box">Memuat data SMART...</div>
+        <div class="btn-row" style="margin:12px 0;">
+          <button class="btn" id="btn-smart" onclick="triggerSmart()">Cek SMART (1x Sidik Jari)</button>
+        </div>
+        <div class="inset-box" id="logs-box" style="max-height:115px;">Memuat log Gatekeeper...</div>
+      </div>
+    </section>
+
+    <section class="card" id="sec-ai">
+      <div class="card-head"><span>AI Lokal (Ollama qwen2.5:1.5b • 100% Offline & Tanpa Limit)</span></div>
+      <div class="ai-bar">
+        <input id="ai-input" type="text" placeholder="Tanya AI lokal atau ringkas ide Anda..." onkeydown="if(event.key==='Enter')askAI()" />
+        <button class="btn" id="btn-ai" onclick="askAI()">Kirim ke AI Lokal</button>
+      </div>
+      <div class="inset-box" id="ai-output" style="max-height:110px;">Siap menjawab secara lokal tanpa internet atau kuota cloud.</div>
+    </section>
+  </main>
+
+<script>
+  const invoke = window.__TAURI__?.core?.invoke;
+  function switchTab(tab, el) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    const metrics = document.querySelector('.grid-3');
+    const sec = document.getElementById('sec-sec');
+    const ai = document.getElementById('sec-ai');
+    metrics.style.display = (tab === 'all') ? 'grid' : 'none';
+    sec.style.display = (tab === 'all' || tab === 'sec') ? 'grid' : 'none';
+    ai.style.display = (tab === 'all' || tab === 'ai') ? 'block' : 'none';
+  }
+  function setBadge(id, ok, yesText = "AKTIF", noText = "NONAKTIF") {
+    const el = document.getElementById(id);
+    el.textContent = ok ? yesText : noText;
+    el.className = "badge " + (ok ? "ok" : "bad");
+  }
+  async function refreshMetrics() {
+    if (!invoke) return;
+    try {
+      const m = await invoke("get_system_metrics");
+      document.getElementById("host-info").textContent = `${m.hostname} • Rust Native Telemetry`;
+      document.getElementById("cpu-val").textContent = `${m.cpu_usage}%`;
+      document.getElementById("cpu-pct").textContent = `${m.cpu_usage}%`;
+      document.getElementById("cpu-bar").style.width = `${Math.min(100, m.cpu_usage)}%`;
+      document.getElementById("uptime-sub").textContent = `Uptime: ${m.uptime_hours} jam`;
+      document.getElementById("ram-val").textContent = `${m.mem_used_gb} GB`;
+      document.getElementById("ram-pct").textContent = `${m.mem_percent}%`;
+      document.getElementById("ram-sub").textContent = `dari ${m.mem_total_gb} GB`;
+      document.getElementById("ram-bar").style.width = `${Math.min(100, m.mem_percent)}%`;
+      document.getElementById("disk-val").textContent = `${m.disk_free_gb} GB`;
+      document.getElementById("disk-pct").textContent = `${m.disk_percent}% terpakai`;
+      document.getElementById("disk-sub").textContent = `tersisa dari ${m.disk_total_gb} GB`;
+      document.getElementById("disk-bar").style.width = `${Math.min(100, m.disk_percent)}%`;
+    } catch (e) {}
+  }
+  async function refreshSecurity() {
+    if (!invoke) return;
+    try {
+      const s = await invoke("get_security_status");
+      setBadge("st-def", s.defender_active);
+      setBadge("st-rt", s.realtime_active);
+      setBadge("st-fw", s.firewall_public_block, "TERKUNCI", "TERBUKA");
+      setBadge("st-hermes", s.hermes_active, "AKTIF", "IDLE");
+      document.getElementById("st-bak").textContent = s.backup_exists ? `Update: ${s.backup_last_modified}` : "Belum ada";
+      document.getElementById("smart-box").textContent = s.smart_cached.trim();
+      document.getElementById("logs-box").textContent = s.recent_logs.join("\n");
+    } catch (e) {}
+  }
+  async function triggerTrim() {
+    const btn = document.getElementById("btn-trim"), toast = document.getElementById("action-toast");
+    btn.disabled = true; toast.textContent = "Memangkas proses latar belakang...";
+    try { toast.textContent = await invoke("trim_ram_processes"); await refreshMetrics(); }
+    catch (e) { toast.textContent = "Error: " + e; } finally { btn.disabled = false; }
+  }
+  async function triggerBackup() {
+    const btn = document.getElementById("btn-backup"), toast = document.getElementById("action-toast");
+    btn.disabled = true; toast.textContent = "Menjalankan backup lokal...";
+    try { toast.textContent = await invoke("run_local_backup"); await refreshSecurity(); }
+    catch (e) { toast.textContent = "Error: " + e; } finally { btn.disabled = false; }
+  }
+  async function triggerClean() {
+    const btn = document.getElementById("btn-clean"), toast = document.getElementById("action-toast");
+    btn.disabled = true; toast.textContent = "Membersihkan temp, recent files & DNS cache...";
+    try { toast.textContent = await invoke("clear_local_traces"); }
+    catch (e) { toast.textContent = "Error: " + e; } finally { btn.disabled = false; }
+  }
+  async function triggerSmart() {
+    const btn = document.getElementById("btn-smart"), toast = document.getElementById("action-toast");
+    btn.disabled = true; toast.textContent = "Menunggu konfirmasi Sidik Jari / UAC...";
+    try { document.getElementById("smart-box").textContent = await invoke("run_smart_check"); toast.textContent = "Data SMART diperbarui!"; }
+    catch (e) { toast.textContent = "Gagal cek SMART: " + e; } finally { btn.disabled = false; }
+  }
+  async function loadJournals() {
+    const out = document.getElementById("logs-box"); out.textContent = "Memuat daftar jurnal...";
+    try { out.textContent = await invoke("list_journals"); } catch (e) { out.textContent = "Error: " + e; }
+  }
+  async function askAI() {
+    const inp = document.getElementById("ai-input"), out = document.getElementById("ai-output"), btn = document.getElementById("btn-ai");
+    const q = inp.value.trim(); if (!q) return;
+    btn.disabled = true; out.textContent = "Sedang berpikir secara lokal...";
+    try { out.textContent = await invoke("ask_local_ai", { prompt: q }); }
+    catch (e) { out.textContent = "Error: " + e; } finally { btn.disabled = false; }
+  }
+  async function openApp(name) {
+    const toast = document.getElementById("action-toast");
+    try { toast.textContent = await invoke("launch_app", { app: name }); }
+    catch (e) { toast.textContent = "Gagal membuka " + name + ": " + e; }
+  }
+  refreshMetrics(); refreshSecurity(); setInterval(refreshMetrics, 3000);
+</script>
+</body>
+</html>
