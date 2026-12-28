@@ -255,7 +255,7 @@
         <div class="row"><span>Microsoft Defender</span><span class="badge ok" id="st-def">...</span></div>
         <div class="row"><span>Real-Time Protection</span><span class="badge ok" id="st-rt">...</span></div>
         <div class="row"><span>Firewall Public (Block)</span><span class="badge ok" id="st-fw">...</span></div>
-        <div class="row"><span>Hermes Agent (v1.0.8)</span><span class="badge ok" id="st-hermes">...</span></div>
+        <div class="row"><span>Hermes Agent (v1.1.1)</span><span class="badge ok" id="st-hermes">...</span></div>
         <div class="row"><span>C:\LocalBackup</span><span id="st-bak" style="font-size:0.78rem;color:var(--muted)">...</span></div>
         <div class="btn-row">
           <button class="btn" id="btn-trim" onclick="triggerTrim()">Pangkas RAM (1-Klik)</button>
@@ -270,6 +270,7 @@
           <button class="btn tactile" onclick="openApp('mullvad')">Mullvad</button>
           <button class="btn tactile" onclick="openApp('tor')">Tor</button>
           <button class="btn tactile" onclick="loadJournals()">Jurnal PDF</button>
+          <button class="btn tactile" id="btn-sum" onclick="summarizeJournal()">Ringkas Jurnal</button>
         </div>
         <div class="toast" id="action-toast"></div>
       </div>
@@ -284,8 +285,23 @@
       </div>
     </section>
 
+    <section class="card" id="sec-search">
+      <div class="card-head"><span>Pencarian Instan Obsidian Vault (ripgrep • Milidetik)</span></div>
+      <div class="ai-bar">
+        <input id="search-input" type="text" placeholder="Cari kata kunci di seluruh catatan Obsidian..." onkeydown="if(event.key==='Enter')searchVault()" />
+        <button class="btn" id="btn-search" onclick="searchVault()">Cari</button>
+      </div>
+      <div class="inset-box" id="search-output" style="max-height:110px;">Ketik kata kunci untuk mencari di Obsidian Vault.</div>
+    </section>
+
     <section class="card" id="sec-ai">
-      <div class="card-head"><span>AI Lokal (Ollama qwen2.5:1.5b • 100% Offline & Tanpa Limit)</span></div>
+      <div class="card-head">
+        <span>AI Lokal (100% Offline & Tanpa Limit)</span>
+        <select id="ai-model" style="background:var(--surface-inset);color:var(--blue);border:1px solid var(--border);border-radius:8px;padding:3px 8px;font-size:0.74rem;outline:none;">
+          <option value="qwen2.5:1.5b" selected>qwen2.5:1.5b (Ringan & Cepat)</option>
+          <option value="qwen3.5:4b">qwen3.5:4b (Berat • 3.4GB RAM)</option>
+        </select>
+      </div>
       <div class="ai-bar">
         <input id="ai-input" type="text" placeholder="Tanya AI lokal atau ringkas ide Anda..." onkeydown="if(event.key==='Enter')askAI()" />
         <button class="btn" id="btn-ai" onclick="askAI()">Kirim ke AI Lokal</button>
@@ -299,11 +315,17 @@
   function switchTab(tab, el) {
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     el.classList.add('active');
+    const titleEl = document.querySelector('.title-wrap h1');
+    if (tab === 'all') titleEl.textContent = 'Revan Local Hub';
+    if (tab === 'sec') titleEl.textContent = 'Proteksi & RAM';
+    if (tab === 'ai') titleEl.textContent = 'AI Lokal Offline';
     const metrics = document.querySelector('.grid-3');
     const sec = document.getElementById('sec-sec');
+    const search = document.getElementById('sec-search');
     const ai = document.getElementById('sec-ai');
     metrics.style.display = (tab === 'all') ? 'grid' : 'none';
     sec.style.display = (tab === 'all' || tab === 'sec') ? 'grid' : 'none';
+    if (search) search.style.display = (tab === 'all') ? 'block' : 'none';
     ai.style.display = (tab === 'all' || tab === 'ai') ? 'block' : 'none';
   }
   function setBadge(id, ok, yesText = "AKTIF", noText = "NONAKTIF") {
@@ -367,15 +389,29 @@
     try { document.getElementById("smart-box").textContent = await invoke("run_smart_check"); toast.textContent = "Data SMART diperbarui!"; }
     catch (e) { toast.textContent = "Gagal cek SMART: " + e; } finally { btn.disabled = false; }
   }
+  async function searchVault() {
+    const inp = document.getElementById("search-input"), out = document.getElementById("search-output"), btn = document.getElementById("btn-search");
+    const q = inp.value.trim(); if (!q) return;
+    btn.disabled = true; out.textContent = "Mencari dengan ripgrep...";
+    try { out.textContent = await invoke("search_vault", { query: q }); }
+    catch (e) { out.textContent = "Error: " + e; } finally { btn.disabled = false; }
+  }
+  async function summarizeJournal() {
+    const btn = document.getElementById("btn-sum"), out = document.getElementById("logs-box"), toast = document.getElementById("action-toast");
+    btn.disabled = true; toast.textContent = "Meringkas PDF terbaru ke Obsidian (Ollama)...";
+    try { const res = await invoke("summarize_latest_journal"); out.textContent = res; toast.textContent = "Ringkasan tersimpan di Obsidian Vault!"; }
+    catch (e) { toast.textContent = "Error: " + e; } finally { btn.disabled = false; }
+  }
   async function loadJournals() {
     const out = document.getElementById("logs-box"); out.textContent = "Memuat daftar jurnal...";
     try { out.textContent = await invoke("list_journals"); } catch (e) { out.textContent = "Error: " + e; }
   }
   async function askAI() {
     const inp = document.getElementById("ai-input"), out = document.getElementById("ai-output"), btn = document.getElementById("btn-ai");
+    const model = document.getElementById("ai-model").value;
     const q = inp.value.trim(); if (!q) return;
-    btn.disabled = true; out.textContent = "Sedang berpikir secara lokal...";
-    try { out.textContent = await invoke("ask_local_ai", { prompt: q }); }
+    btn.disabled = true; out.textContent = `Sedang berpikir secara lokal (${model})...`;
+    try { out.textContent = await invoke("ask_local_ai", { prompt: q, model: model }); }
     catch (e) { out.textContent = "Error: " + e; } finally { btn.disabled = false; }
   }
   async function openApp(name) {

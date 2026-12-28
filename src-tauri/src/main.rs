@@ -159,18 +159,21 @@ fn get_security_status() -> SecurityStatus {
 
 #[tauri::command]
 fn launch_app(app: String) -> Result<String, String> {
-    let cmd = match app.as_str() {
-        "obsidian" => r#"Start-Process "$env:LOCALAPPDATA\Programs\obsidian\Obsidian.exe""#,
-        "zotero" => r#"Start-Process "C:\Program Files\Zotero\zotero.exe""#,
-        "jasp" => r#"Start-Process "C:\Program Files\JASP\JASP.exe""#,
-        "hermes" => r#"Start-Process powershell.exe -ArgumentList '-NoExit','-Command','& \"$env:LOCALAPPDATA\hermes\bin\hermes.exe\" chat'"#,
-        "mullvad" => r#"Start-Process "$env:LOCALAPPDATA\Mullvad\MullvadBrowser\Release\mullvadbrowser.exe""#,
-        "tor" => r#"Start-Process "$env:USERPROFILE\Desktop\Tor Browser\Browser\firefox.exe""#,
+    let userprofile = std::env::var("USERPROFILE").unwrap_or_default();
+    let localappdata = std::env::var("LOCALAPPDATA").unwrap_or_default();
+    let target = match app.as_str() {
+        "obsidian" => format!(r"{}\Programs\obsidian\Obsidian.exe", localappdata),
+        "zotero" => r"C:\Program Files\Zotero\zotero.exe".to_string(),
+        "jasp" => r"C:\Program Files\JASP\JASP.exe".to_string(),
+        "mullvad" => format!(r"{}\Mullvad\MullvadBrowser\Release\mullvadbrowser.exe", localappdata),
+        "tor" => format!(r"{}\Desktop\Tor Browser\Browser\firefox.exe", userprofile),
+        "brave" => r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe".to_string(),
         _ => return Err("Aplikasi tidak dikenal.".into()),
     };
-    Command::new("powershell.exe")
-        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", cmd])
-        .creation_flags(CREATE_NO_WINDOW)
+    if !Path::new(&target).exists() {
+        return Err(format!("File tidak ditemukan di {}", target));
+    }
+    Command::new(&target)
         .spawn()
         .map_err(|e| e.to_string())?;
     Ok(format!("Membuka {}...", app))
@@ -230,7 +233,10 @@ fn clear_local_traces() -> Result<String, String> {
         }
         ipconfig /flushdns | Out-Null
         Set-Clipboard -Value $null -ErrorAction SilentlyContinue
-        "Jejak lokal dibersihkan ($removed item temp/recent, DNS cache & clipboard dikosongkan)."
+        $bb = "C:\Program Files (x86)\BleachBit\bleachbit_console.exe"
+        if (-not (Test-Path $bb)) { $bb = "C:\Program Files\BleachBit\bleachbit_console.exe" }
+        if (Test-Path $bb) { & $bb --clean system.tmp system.logs 2>$null | Out-Null }
+        "Jejak lokal + BleachBit dibersihkan ($removed item temp/recent, DNS cache & clipboard dikosongkan)."
     "#;
     let out = Command::new("powershell.exe")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps])
@@ -245,27 +251,41 @@ fn clear_local_traces() -> Result<String, String> {
 }
 
 #[tauri::command]
-fn ask_local_ai(prompt: String) -> Result<String, String> {
-    let ps = format!(
-        r#"$body = @{{ model = 'qwen2.5:1.5b'; prompt = '{}'; stream = $false }} | ConvertTo-Json; $r = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/generate' -Method Post -Body $body -ContentType 'application/json' -TimeoutSec 60; $r.response"#,
-        prompt.replace("'", "''")
-    );
-    let out = Command::new("powershell.exe")
-        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(|e| e.to_string())?;
-    if out.status.success() {
-        Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
-    } else {
-        Err("Pastikan Ollama berjalan. ".to_string() + String::from_utf8_lossy(&out.stderr).trim())
-    }
+async fn ask_local_ai(prompt: String, model: Option<String>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let m = model.unwrap_or_else(|| "qwen2.5:1.5b".to_string());
+        let ps = format!(
+            r#"$body = @{{ model = '{}'; prompt = '{}'; stream = $false }} | ConvertTo-Json; $r = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/generate' -Method Post -Body $body -ContentType 'application/json' -TimeoutSec 120; $r.response"#,
+            m.replace("'", "''"),
+            prompt.replace("'", "''")
+        );
+        let out = Command::new("powershell.exe")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|e| e.to_string())?;
+        if out.status.success() {
+            Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+        } else {
+            Err("Pastikan Ollama berjalan. ".to_string() + String::from_utf8_lossy(&out.stderr).trim())
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn augmented_path() -> String {
+    let up = std::env::var("USERPROFILE").unwrap_or_default();
+    let la = std::env::var("LOCALAPPDATA").unwrap_or_default();
+    let cur = std::env::var("PATH").unwrap_or_default();
+    format!(r"{}\.cargo\bin;{}\Microsoft\WinGet\Links;{}\.local\bin;{}", up, la, up, cur)
 }
 
 #[tauri::command]
 fn list_journals() -> String {
     let out = Command::new("revan-cli")
         .arg("journals")
+        .env("PATH", augmented_path())
         .creation_flags(CREATE_NO_WINDOW)
         .output();
     match out {
@@ -301,6 +321,50 @@ fn trim_ram_processes() -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
+#[tauri::command]
+async fn summarize_latest_journal() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let out = Command::new("revan-cli")
+            .arg("summarize")
+            .env("PATH", augmented_path())
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|e| format!("Gagal menjalankan revan-cli: {}", e))?;
+        if out.status.success() {
+            Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+        } else {
+            Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn search_vault(query: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let q = query.trim().to_string();
+        if q.is_empty() {
+            return Ok("Masukkan kata kunci pencarian.".into());
+        }
+        let vault = r"C:\Users\revan\Documents\Obsidian Vault";
+        let out = Command::new("rg")
+            .args(["-i", "--max-count", "2", "--no-heading", "-n", &q, vault])
+            .env("PATH", augmented_path())
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|e| format!("Pastikan ripgrep (rg) terpasang: {}", e))?;
+        let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if text.is_empty() {
+            Ok(format!("Tidak ditemukan hasil untuk '{}'.", q))
+        } else {
+            Ok(text.lines().take(25).collect::<Vec<_>>().join("\n"))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -312,7 +376,9 @@ fn main() {
             clear_local_traces,
             ask_local_ai,
             list_journals,
-            trim_ram_processes
+            trim_ram_processes,
+            summarize_latest_journal,
+            search_vault
         ])
         .run(tauri::generate_context!())
         .expect("error while running Security Shield Dashboard");
