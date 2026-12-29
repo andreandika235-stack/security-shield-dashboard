@@ -1,0 +1,271 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Revan Unified Portal â€” Satu Pintu Masuk</title>
+<style>
+  :root {
+    --bg: #090d1a;
+    --surface: #12182e;
+    --raised: #171f3b;
+    --inset: #0a0e1c;
+    --border: rgba(148, 163, 184, 0.16);
+    --glow: rgba(139, 92, 246, 0.35);
+    --blue: #38bdf8;
+    --violet: #a855f7;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px;
+  }
+  .brand h1 {
+    font-size: 1.35rem; font-weight: 800;
+    background: linear-gradient(90deg, var(--blue), var(--violet));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .brand p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  .pill {
+    font-size: 0.74rem; font-weight: 700; color: var(--blue);
+    background: var(--inset); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
+  }
+  .sec-title {
+    font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    transition: border-color 0.16s ease;
+  }
+  .card:hover { border-color: var(--glow); }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .card h2 { font-size: 1.02rem; font-weight: 700; }
+  .tag {
+    font-size: 0.68rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.3);
+    white-space: nowrap;
+  }
+  .tag.priv { background: rgba(251, 191, 36, 0.14); color: var(--warn); border-color: rgba(251, 191, 36, 0.3); }
+  .tag.ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.3); }
+  .card p { font-size: 0.82rem; color: var(--muted); line-height: 1.48; }
+  .id-line {
+    font-family: Consolas, monospace; font-size: 0.7rem; color: #cbd5e1;
+    background: var(--inset); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  a.btn, button.btn {
+    cursor: pointer; text-decoration: none; border: none; border-radius: 10px;
+    padding: 8px 13px; font-size: 0.78rem; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  a.btn.sec, button.btn.sec {
+    background: var(--raised); color: var(--text); border: 1px solid var(--border);
+  }
+  a.btn.sec:hover, button.btn.sec:hover { border-color: var(--blue); }
+  .cmd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .cmd-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .cmd-box strong { font-size: 0.82rem; }
+  .cmd-box code {
+    font-family: Consolas, monospace; font-size: 0.72rem; color: #bae6fd;
+    background: var(--inset); padding: 6px 8px; border-radius: 8px; word-break: break-word;
+  }
+  .toast {
+    position: fixed; bottom: 16px; right: 16px;
+    background: #101830; border: 1px solid var(--ok); color: var(--ok);
+    border-radius: 10px; padding: 9px 14px; font-size: 0.8rem; font-weight: 700;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+  footer { text-align: center; font-size: 0.72rem; color: var(--muted); padding: 4px 0 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Revan Unified Portal</h1>
+      <p>Satu pintu masuk untuk seluruh Conversation Antigravity, Hermes Agent, Game Ringan &amp; Cloud GPU</p>
+    </div>
+    <div class="pill">Offline-First â€¢ 0 GPU â€¢ Hemat RAM 8 GB</div>
+  </header>
+
+  <section>
+    <div class="sec-title">Pintu Conversation Antigravity (Per Fungsi)</div>
+    <div class="grid">
+      <article class="card">
+        <div>
+          <div class="card-head">
+            <h2>Main Things</h2>
+            <span class="tag ok">Pusat Sistem</span>
+          </div>
+          <p style="margin-top:6px;">Optimasi laptop, keamanan, Rust CLI, Dashboard Tauri, Hermes Agent, riset lokal &amp; game ringan.</p>
+        </div>
+        <div class="id-line">conversation://&lt;MAIN-CONVERSATION-ID&gt;</div>
+        <div class="btns">
+          <button class="btn sec" data-copy="conversation://<MAIN-CONVERSATION-ID>">Salin Template</button>
+          <button class="btn sec" data-copy="/compact">Salin /compact</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head">
+            <h2>Project Web (Private)</h2>
+            <span class="tag priv">Lokal / Confidential</span>
+          </div>
+          <p style="margin-top:6px;">Template ruang kerja untuk proyek web privat dan aset desain internal.</p>
+        </div>
+        <div class="id-line">conversation://&lt;PRIVATE-PROJECT-A-ID&gt;</div>
+        <div class="btns">
+          <button class="btn sec" data-copy="conversation://<PRIVATE-PROJECT-A-ID>">Salin Template</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head">
+            <h2>Portal Internal (Private)</h2>
+            <span class="tag priv">Repo Private</span>
+          </div>
+          <p style="margin-top:6px;">Template ruang kerja untuk pemeliharaan portal internal &amp; audit keamanan.</p>
+        </div>
+        <div class="id-line">conversation://&lt;PRIVATE-PROJECT-B-ID&gt;</div>
+        <div class="btns">
+          <button class="btn sec" data-copy="conversation://<PRIVATE-PROJECT-B-ID>">Salin Template</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title">Game Ringan, Arsip &amp; Cloud Offload</div>
+    <div class="grid">
+      <article class="card">
+        <div>
+          <div class="card-head">
+            <h2>RetroBit Life</h2>
+            <span class="tag ok">Ultra Ringan â€¢ 39 KB</span>
+          </div>
+          <p style="margin-top:6px;">Simulator kehidupan ala BitLife &amp; RetroLife (100% offline, 0 GPU, auto-save lokal).</p>
+        </div>
+        <div class="btns">
+          <a class="btn" href="retrolife.html" id="link-retrolife">Mainkan Sekarang</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head">
+            <h2>Antigravity Game v2.0</h2>
+            <span class="tag">Disimpan / Arsip</span>
+          </div>
+          <p style="margin-top:6px;">Proyek 3D Three.js PBR &amp; Post-FX tersimpan aman di GitHub &amp; GitHub Pages (dipakai saat pindah perangkat bertenaga GPU).</p>
+        </div>
+        <div class="btns">
+          <a class="btn sec" href="https://github.com/andreandika235-stack/antigravity-game" target="_blank" rel="noopener">Repo GitHub</a>
+          <a class="btn sec" href="https://andreandika235-stack.github.io/antigravity-game/" target="_blank" rel="noopener">Web Pages</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-head">
+            <h2>Google Colab GPU Bridge</h2>
+            <span class="tag">Cloud T4 Gratis</span>
+          </div>
+          <p style="margin-top:6px;">Lempar olah data berat, OCR massal PDF, atau eksperimen AI ke GPU cloud agar laptop tetap dingin.</p>
+        </div>
+        <div class="btns">
+          <a class="btn" href="https://colab.research.google.com/" target="_blank" rel="noopener">Buka Colab</a>
+          <a class="btn sec" href="https://github.com/andreandika235-stack" target="_blank" rel="noopener">Profil GitHub</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-title">Perintah Cepat Hermes &amp; Rust Bridge (1-Klik Salin)</div>
+    <div class="cmd-grid">
+      <div class="cmd-box">
+        <strong>Cek Status Laptop &amp; Hermes</strong>
+        <code>revan-cli status</code>
+        <button class="btn sec" data-copy="revan-cli status">Salin</button>
+      </div>
+      <div class="cmd-box">
+        <strong>Backup Lokal 1-Klik</strong>
+        <code>revan-cli backup</code>
+        <button class="btn sec" data-copy="revan-cli backup">Salin</button>
+      </div>
+      <div class="cmd-box">
+        <strong>Ringkas Jurnal â†’ Obsidian</strong>
+        <code>revan-cli summarize</code>
+        <button class="btn sec" data-copy="revan-cli summarize">Salin</button>
+      </div>
+      <div class="cmd-box">
+        <strong>Sync Zotero â†’ Obsidian</strong>
+        <code>revan-cli zotero-sync</code>
+        <button class="btn sec" data-copy="revan-cli zotero-sync">Salin</button>
+      </div>
+      <div class="cmd-box">
+        <strong>Prompt Awal Hermes di Chat</strong>
+        <code>Suruh Hermes cek status gateway, kanban aktif, dan jadwal backup hari ini</code>
+        <button class="btn sec" data-copy="Suruh Hermes cek status gateway, kanban aktif, dan jadwal backup hari ini">Salin</button>
+      </div>
+      <div class="cmd-box">
+        <strong>API List Conversations (PowerShell)</strong>
+        <code>$h=@{'Content-Type'='application/json';'Connect-Protocol-Version'='1';'x-antigravity-csrf-token'=$env:ANTIGRAVITY_CSRF_TOKEN}; Invoke-RestMethod -Uri "http://$env:ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/ListConversations" -Method Post -Headers $h -Body '{"pageSize":50}'</code>
+        <button class="btn sec" data-copy="$h=@{'Content-Type'='application/json';'Connect-Protocol-Version'='1';'x-antigravity-csrf-token'=$env:ANTIGRAVITY_CSRF_TOKEN}; Invoke-RestMethod -Uri &quot;http://$env:ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/ListConversations&quot; -Method Post -Headers $h -Body '{&quot;pageSize&quot;:50}'">Salin</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>Revan Unified Portal â€¢ ZERO-GUARD v2.1 â€¢ Tanpa Secret Hardcode â€¢ Siap Disematkan ke Revan Local Hub</footer>
+</div>
+
+<div class="toast" id="toast">Disalin ke clipboard!</div>
+<script>
+(() => {
+  const toast = document.getElementById("toast");
+  let timer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(timer);
+    timer = setTimeout(() => toast.classList.remove("show"), 1600);
+  }
+  document.querySelectorAll("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const txt = btn.getAttribute("data-copy");
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("Disalin ke clipboard!");
+      } catch (_) {
+        showToast("Gagal menyalin otomatis.");
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
+

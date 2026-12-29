@@ -193,6 +193,56 @@
   }
   .ai-bar input:focus { border-color: var(--border-glow); }
   .toast { font-size: 0.78rem; color: var(--blue); min-height: 18px; margin-top: 8px; }
+
+  /* Unified Portal Tab (scoped .p-* to prevent collisions) */
+  #sec-portal { display: none; flex-direction: column; gap: 16px; }
+  .p-sec-title {
+    font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 8px;
+  }
+  .p-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 13px; }
+  .p-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 15px 17px;
+    box-shadow: var(--shadow-out); display: flex; flex-direction: column; justify-content: space-between; gap: 11px;
+    transition: border-color 0.16s ease;
+  }
+  .p-card:hover { border-color: var(--border-glow); }
+  .p-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .p-card h3 { font-size: 0.98rem; font-weight: 700; color: var(--text); }
+  .p-card p { font-size: 0.8rem; color: var(--muted); line-height: 1.45; margin-top: 5px; }
+  .p-tag {
+    font-size: 0.66rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    background: rgba(56, 189, 248, 0.14); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .p-tag.ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.3); }
+  .p-tag.priv { background: rgba(251, 191, 36, 0.14); color: #fbbf24; border-color: rgba(251, 191, 36, 0.3); }
+  .p-id {
+    font-family: Consolas, monospace; font-size: 0.68rem; color: #cbd5e1;
+    background: var(--surface-inset); border: 1px solid var(--border); box-shadow: var(--shadow-in);
+    border-radius: 8px; padding: 6px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .p-btns { display: flex; gap: 7px; flex-wrap: wrap; }
+  a.p-btn, button.p-btn {
+    cursor: pointer; text-decoration: none; border: none; border-radius: 10px;
+    padding: 7px 12px; font-size: 0.76rem; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  a.p-btn.sec, button.p-btn.sec {
+    background: var(--surface-raised); color: var(--text); border: 1px solid var(--border);
+  }
+  a.p-btn.sec:hover, button.p-btn.sec:hover { border-color: var(--blue); }
+  .p-cmd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .p-cmd-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    box-shadow: var(--shadow-out); display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .p-cmd-box strong { font-size: 0.8rem; }
+  .p-cmd-box code {
+    font-family: Consolas, monospace; font-size: 0.7rem; color: #bae6fd;
+    background: var(--surface-inset); box-shadow: var(--shadow-in);
+    padding: 6px 8px; border-radius: 8px; word-break: break-word;
+  }
 </style>
 </head>
 <body>
@@ -211,6 +261,10 @@
     <button class="nav-btn" title="AI Lokal (Ollama)" onclick="switchTab('ai', this)">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
       <span>AI Lokal</span>
+    </button>
+    <button class="nav-btn" title="Portal Terpadu" onclick="switchTab('portal', this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span>Portal</span>
     </button>
     <div class="rail-spacer"></div>
     <button class="nav-btn" title="Segarkan Semua" onclick="refreshMetrics();refreshSecurity();">
@@ -308,6 +362,146 @@
       </div>
       <div class="inset-box" id="ai-output" style="max-height:110px;">Siap menjawab secara lokal tanpa internet atau kuota cloud.</div>
     </section>
+
+    <section id="sec-portal">
+      <div>
+        <div class="p-sec-title">Pintu Conversation Antigravity (Redacted Template)</div>
+        <div class="p-grid">
+          <article class="p-card">
+            <div>
+              <div class="p-card-head"><h3>Main Things</h3><span class="p-tag ok">Pusat Sistem</span></div>
+              <p>Optimasi laptop, keamanan, Rust CLI, Dashboard Tauri, Hermes Agent, riset lokal &amp; game ringan.</p>
+            </div>
+            <div class="p-id">conversation://&lt;MAIN-CONVERSATION-ID&gt;</div>
+            <div class="p-btns">
+              <button class="p-btn sec" data-copy="conversation://<MAIN-CONVERSATION-ID>" onclick="copyPortalText(this)">Salin Template</button>
+              <button class="p-btn sec" data-copy="/compact" onclick="copyPortalText(this)">Salin /compact</button>
+            </div>
+          </article>
+
+          <article class="p-card">
+            <div>
+              <div class="p-card-head"><h3>Project Web (Private)</h3><span class="p-tag priv">Lokal / Confidential</span></div>
+              <p>Template ruang kerja untuk proyek web privat dan aset desain internal.</p>
+            </div>
+            <div class="p-id">conversation://&lt;PRIVATE-PROJECT-A-ID&gt;</div>
+            <div class="p-btns">
+              <button class="p-btn sec" data-copy="conversation://<PRIVATE-PROJECT-A-ID>" onclick="copyPortalText(this)">Salin Template</button>
+            </div>
+          </article>
+
+          <article class="p-card">
+            <div>
+              <div class="p-card-head"><h3>Portal Internal (Private)</h3><span class="p-tag priv">Repo Private</span></div>
+              <p>Template ruang kerja untuk pemeliharaan portal internal &amp; audit keamanan.</p>
+            </div>
+            <div class="p-id">conversation://&lt;PRIVATE-PROJECT-B-ID&gt;</div>
+            <div class="p-btns">
+              <button class="p-btn sec" data-copy="conversation://<PRIVATE-PROJECT-B-ID>" onclick="copyPortalText(this)">Salin Template</button>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div>
+        <div class="p-sec-title">Game Ringan, Arsip &amp; Cloud Offload</div>
+        <div class="p-grid">
+          <article class="p-card">
+            <div>
+              <div class="p-card-head"><h3>RetroBit Life</h3><span class="p-tag ok">Ultra Ringan • 39 KB</span></div>
+              <p>Simulator kehidupan ala BitLife &amp; RetroLife (100% offline, 0 GPU, auto-save lokal).</p>
+            </div>
+            <div class="p-btns">
+              <a class="p-btn" href="retrolife.html">Mainkan Offline</a>
+              <a class="p-btn sec" href="https://andreandika235-stack.github.io/retrobit-life/" target="_blank" rel="noopener">Web Pages</a>
+            </div>
+          </article>
+
+          <article class="p-card">
+            <div>
+              <div class="p-card-head"><h3>Antigravity Game v2.0</h3><span class="p-tag">Disimpan / Arsip</span></div>
+              <p>Proyek 3D Three.js PBR &amp; Post-FX tersimpan aman di GitHub &amp; GitHub Pages (untuk perangkat bertenaga GPU).</p>
+            </div>
+            <div class="p-btns">
+              <a class="p-btn sec" href="https://github.com/andreandika235-stack/antigravity-game" target="_blank" rel="noopener">Repo GitHub</a>
+              <a class="p-btn sec" href="https://andreandika235-stack.github.io/antigravity-game/" target="_blank" rel="noopener">Web Pages</a>
+            </div>
+          </article>
+
+          <article class="p-card">
+            <div>
+              <div class="p-card-head"><h3>Google Colab GPU Bridge</h3><span class="p-tag">Cloud T4 Gratis</span></div>
+              <p>Lempar olah data berat, OCR massal PDF, atau eksperimen AI ke GPU cloud agar laptop tetap dingin.</p>
+            </div>
+            <div class="p-btns">
+              <a class="p-btn" href="https://colab.research.google.com/" target="_blank" rel="noopener">Buka Colab</a>
+              <a class="p-btn sec" href="https://github.com/andreandika235-stack" target="_blank" rel="noopener">Profil GitHub</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div>
+        <div class="p-sec-title">Perintah Cepat Hermes &amp; Rust Bridge (1-Klik Salin)</div>
+        <div class="p-cmd-grid">
+          <div class="p-cmd-box">
+            <strong>Cek Status Laptop &amp; Hermes</strong>
+            <code>revan-cli status</code>
+            <button class="p-btn sec" data-copy="revan-cli status" onclick="copyPortalText(this)">Salin</button>
+          </div>
+          <div class="p-cmd-box">
+            <strong>Backup Lokal 1-Klik</strong>
+            <code>revan-cli backup</code>
+            <button class="p-btn sec" data-copy="revan-cli backup" onclick="copyPortalText(this)">Salin</button>
+          </div>
+          <div class="p-cmd-box">
+            <strong>Ringkas Jurnal → Obsidian</strong>
+            <code>revan-cli summarize</code>
+            <button class="p-btn sec" data-copy="revan-cli summarize" onclick="copyPortalText(this)">Salin</button>
+          </div>
+          <div class="p-cmd-box">
+            <strong>Sync Zotero → Obsidian</strong>
+            <code>revan-cli zotero-sync</code>
+            <button class="p-btn sec" data-copy="revan-cli zotero-sync" onclick="copyPortalText(this)">Salin</button>
+          </div>
+          <div class="p-cmd-box">
+            <strong>Prompt Awal Hermes di Chat</strong>
+            <code>Suruh Hermes cek status gateway, kanban aktif, dan jadwal backup hari ini</code>
+            <button class="p-btn sec" data-copy="Suruh Hermes cek status gateway, kanban aktif, dan jadwal backup hari ini" onclick="copyPortalText(this)">Salin</button>
+          </div>
+          <div class="p-cmd-box">
+            <strong>CLI-Anything: Ollama Harness</strong>
+            <code>cli-hub install ollama</code>
+            <button class="p-btn sec" data-copy="cli-hub install ollama" onclick="copyPortalText(this)">Salin</button>
+          </div>
+          <div class="p-cmd-box">
+            <strong>CLI-Anything: Blender Harness</strong>
+            <code>cli-hub install blender</code>
+            <button class="p-btn sec" data-copy="cli-hub install blender" onclick="copyPortalText(this)">Salin</button>
+          </div>
+          <div class="p-cmd-box">
+            <strong>Clean RAM &amp; Temp (v0.4.0)</strong>
+            <code>revan-cli clean</code>
+            <button class="p-btn sec" data-copy="revan-cli clean" onclick="copyPortalText(this)">Salin</button>
+          </div>
+          <div class="p-cmd-box">
+            <strong>Audit Startup (v0.4.0)</strong>
+            <code>revan-cli startup</code>
+            <button class="p-btn sec" data-copy="revan-cli startup" onclick="copyPortalText(this)">Salin</button>
+          </div>
+          <div class="p-cmd-box">
+            <strong>API List Conversations (PowerShell)</strong>
+            <code>$h=@{'Content-Type'='application/json';'Connect-Protocol-Version'='1';'x-antigravity-csrf-token'=$env:ANTIGRAVITY_CSRF_TOKEN}; Invoke-RestMethod -Uri "http://$env:ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/ListConversations" -Method Post -Headers $h -Body '{"pageSize":50}'</code>
+            <button class="p-btn sec" data-copy="$h=@{'Content-Type'='application/json';'Connect-Protocol-Version'='1';'x-antigravity-csrf-token'=$env:ANTIGRAVITY_CSRF_TOKEN}; Invoke-RestMethod -Uri &quot;http://$env:ANTIGRAVITY_LS_ADDRESS/product.v1.ConversationService/ListConversations&quot; -Method Post -Headers $h -Body '{&quot;pageSize&quot;:50}'" onclick="copyPortalText(this)">Salin</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-btns" style="justify-content:space-between;align-items:center;">
+        <a class="p-btn sec" href="portal.html" target="_blank" rel="noopener">Buka Portal Standalone</a>
+        <div class="toast" id="portal-toast" style="margin-top:0;"></div>
+      </div>
+    </section>
   </main>
 
 <script>
@@ -319,14 +513,35 @@
     if (tab === 'all') titleEl.textContent = 'Revan Local Hub';
     if (tab === 'sec') titleEl.textContent = 'Proteksi & RAM';
     if (tab === 'ai') titleEl.textContent = 'AI Lokal Offline';
+    if (tab === 'portal') titleEl.textContent = 'Revan Unified Portal';
     const metrics = document.querySelector('.grid-3');
     const sec = document.getElementById('sec-sec');
     const search = document.getElementById('sec-search');
     const ai = document.getElementById('sec-ai');
+    const portal = document.getElementById('sec-portal');
     metrics.style.display = (tab === 'all') ? 'grid' : 'none';
     sec.style.display = (tab === 'all' || tab === 'sec') ? 'grid' : 'none';
     if (search) search.style.display = (tab === 'all') ? 'block' : 'none';
     ai.style.display = (tab === 'all' || tab === 'ai') ? 'block' : 'none';
+    if (portal) portal.style.display = (tab === 'portal') ? 'flex' : 'none';
+  }
+  async function copyPortalText(btn) {
+    const txt = btn.getAttribute('data-copy') || '';
+    const toast = document.getElementById('portal-toast');
+    try {
+      await navigator.clipboard.writeText(txt);
+      if (toast) toast.textContent = 'Disalin ke clipboard!';
+    } catch (_) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        if (toast) toast.textContent = 'Disalin ke clipboard!';
+      } catch (e) {
+        if (toast) toast.textContent = 'Gagal menyalin otomatis.';
+      }
+    }
+    setTimeout(() => { if (toast && toast.textContent === 'Disalin ke clipboard!') toast.textContent = ''; }, 1800);
   }
   function setBadge(id, ok, yesText = "AKTIF", noText = "NONAKTIF") {
     const el = document.getElementById(id);
