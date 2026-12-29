@@ -1,0 +1,965 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RetroBit Life â€” Lightweight Life Simulator</title>
+<style>
+  :root {
+    --bg: #0c1020;
+    --panel: #141a30;
+    --panel-alt: #1b2340;
+    --ink: #eef2ff;
+    --muted: #9aa4c7;
+    --accent: #38bdf8;
+    --accent-2: #a855f7;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --line: rgba(148, 163, 184, 0.22);
+    --pixel-shadow: 0 4px 0 rgba(4, 6, 15, 0.85);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 12px;
+  }
+  .app {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  /* Header Card */
+  .top {
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: var(--pixel-shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .identity { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    border: 2px solid var(--accent);
+    background: #10162b;
+    display: grid; place-items: center;
+    font-size: 1.45rem;
+    flex-shrink: 0;
+  }
+  .name-row h1 { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.01em; }
+  .name-row p { font-size: 0.78rem; color: var(--muted); }
+  .money-box {
+    text-align: right;
+    background: #0d1326;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px 12px;
+  }
+  .money-box .lbl { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .money-box .val { font-size: 1.05rem; font-weight: 800; color: var(--good); font-variant-numeric: tabular-nums; }
+  .money-box .val.neg { color: var(--bad); }
+
+  /* Stats Bar */
+  .stats {
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 14px;
+    box-shadow: var(--pixel-shadow);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { display: flex; flex-direction: column; gap: 4px; }
+  .stat-h { display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+  .stat-h strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .bar { height: 9px; background: #0a0e1d; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; transition: width 0.25s ease; }
+  .f-hp { background: var(--good); }
+  .f-joy { background: var(--warn); }
+  .f-int { background: var(--accent); }
+  .f-cha { background: var(--accent-2); }
+
+  /* Life Log */
+  .log-card {
+    background: #0d1224;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: var(--pixel-shadow);
+    height: 255px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .log-entry {
+    border-left: 3px solid var(--accent);
+    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 0 8px 8px 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+  .log-entry.age { border-left-color: var(--accent-2); background: rgba(168, 85, 247, 0.08); }
+  .log-entry.good { border-left-color: var(--good); }
+  .log-entry.bad { border-left-color: var(--bad); }
+  .log-entry .yr { font-size: 0.72rem; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; margin-right: 6px; }
+  .log-entry.age .yr { color: #c084fc; }
+  .log-entry.bad .yr { color: var(--bad); }
+  .log-entry.good .yr { color: var(--good); }
+
+  /* Age Up CTA */
+  .age-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn-age {
+    flex: 1;
+    cursor: pointer;
+    border: 2px solid rgba(56, 189, 248, 0.55);
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #fff;
+    background: linear-gradient(135deg, #0284c7, #7c3aed);
+    box-shadow: 0 4px 0 #1e1b4b;
+    transition: transform 0.08s ease;
+  }
+  .btn-age:active { transform: translateY(2px); box-shadow: 0 2px 0 #1e1b4b; }
+  .btn-age:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-sm {
+    cursor: pointer;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 13px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--panel);
+    box-shadow: 0 4px 0 rgba(4, 6, 15, 0.85);
+  }
+  .btn-sm:hover { border-color: var(--accent); }
+
+  /* Tabs & Action Panel */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .tab {
+    cursor: pointer;
+    border: 2px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 8px 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .tab.active {
+    color: #fff;
+    border-color: var(--accent);
+    background: var(--panel-alt);
+  }
+  .panel {
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: var(--pixel-shadow);
+    min-height: 185px;
+  }
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 8px;
+  }
+  .act-btn {
+    cursor: pointer;
+    text-align: left;
+    background: var(--panel-alt);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 11px;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 0.12s;
+  }
+  .act-btn:hover:not(:disabled) { border-color: var(--accent); }
+  .act-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .act-btn .t { font-size: 0.84rem; font-weight: 700; }
+  .act-btn .d { font-size: 0.72rem; color: var(--muted); }
+
+  .list-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-alt);
+    margin-bottom: 6px;
+    font-size: 0.82rem;
+    gap: 8px;
+  }
+  .mini-btn {
+    cursor: pointer;
+    border: 1px solid var(--accent);
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .mini-btn:hover { background: rgba(56, 189, 248, 0.28); }
+  .mini-btn.danger { border-color: var(--bad); color: var(--bad); background: rgba(251, 113, 133, 0.12); }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(168, 85, 247, 0.16);
+    color: #d8b4fe;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    margin-right: 4px;
+    margin-bottom: 4px;
+  }
+
+  /* Modal (Events / New Life / Summary) */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 18, 0.86);
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    z-index: 40;
+  }
+  .modal-bg.hidden { display: none; }
+  .modal {
+    width: 100%;
+    max-width: 460px;
+    background: var(--panel);
+    border: 2px solid var(--accent);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 12px 0 rgba(4, 6, 15, 0.75);
+  }
+  .modal h2 { font-size: 1.15rem; margin-bottom: 6px; }
+  .modal p { font-size: 0.88rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 14px; }
+  .choice-list { display: flex; flex-direction: column; gap: 8px; }
+  .choice-btn {
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--line);
+    background: var(--panel-alt);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .choice-btn:hover { border-color: var(--accent); background: #222d52; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+  .field input, .field select {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: #0b1022;
+    color: var(--ink);
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 0.88rem;
+  }
+  .footer-note { text-align: center; font-size: 0.7rem; color: var(--muted); padding-top: 2px; }
+</style>
+</head>
+<body>
+<a href="index.html" style="position:fixed;top:10px;left:10px;z-index:99;padding:6px 11px;border-radius:9px;background:#171f3b;color:#38bdf8;border:1px solid rgba(148,163,184,0.28);text-decoration:none;font:700 12px Segoe UI,sans-serif;">&larr; Hub</a>
+<div class="app">
+  <header class="top">
+    <div class="identity">
+      <div class="avatar" id="avatar-el">ðŸ‘¶</div>
+      <div class="name-row">
+        <h1 id="name-el">RetroBit Life</h1>
+        <p id="meta-el">Tekan +1 Tahun untuk memulai kisahmu</p>
+      </div>
+    </div>
+    <div class="money-box">
+      <div class="lbl">Saldo / Kekayaan</div>
+      <div class="val" id="money-el">Rp 0</div>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-h"><span>â¤ï¸ Kesehatan</span><strong id="v-hp">80</strong></div>
+      <div class="bar"><div class="fill f-hp" id="b-hp" style="width:80%"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-h"><span>ðŸ˜„ Bahagia</span><strong id="v-joy">80</strong></div>
+      <div class="bar"><div class="fill f-joy" id="b-joy" style="width:80%"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-h"><span>ðŸ§  Cerdas</span><strong id="v-int">70</strong></div>
+      <div class="bar"><div class="fill f-int" id="b-int" style="width:70%"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-h"><span>âœ¨ Karisma</span><strong id="v-cha">65</strong></div>
+      <div class="bar"><div class="fill f-cha" id="b-cha" style="width:65%"></div></div>
+    </div>
+  </section>
+
+  <section class="log-card" id="log-box" aria-live="polite"></section>
+
+  <div class="age-controls">
+    <button class="btn-age" id="btn-age">â–¶ +1 TAHUN (Lanjut Umur)</button>
+    <button class="btn-sm" id="btn-new" title="Buat kehidupan baru">ðŸ”„ Baru</button>
+    <button class="btn-sm" id="btn-export" title="Salin ringkasan hidup">ðŸ“‹ Ringkas</button>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="aktivitas">Aktivitas</button>
+    <button class="tab" data-tab="karier">Karier</button>
+    <button class="tab" data-tab="keuangan">Keuangan</button>
+    <button class="tab" data-tab="relasi">Relasi</button>
+    <button class="tab" data-tab="profil">Profil</button>
+  </nav>
+
+  <section class="panel" id="panel-box"></section>
+  <div class="footer-note">RetroBit Life â€¢ 100% Offline â€¢ Auto-Save Lokal â€¢ 0 GPU / Ultra Ringan</div>
+</div>
+
+<!-- Event / Choice Modal -->
+<div class="modal-bg hidden" id="event-modal">
+  <div class="modal">
+    <h2 id="ev-title">Peristiwa Hidup</h2>
+    <p id="ev-desc"></p>
+    <div class="choice-list" id="ev-choices"></div>
+  </div>
+</div>
+
+<!-- New Life Modal -->
+<div class="modal-bg hidden" id="new-modal">
+  <div class="modal">
+    <h2>Mulai Hidup Baru (RetroBit Life)</h2>
+    <p>Buat karakter baru â€” semua tersimpan otomatis di browser (offline).</p>
+    <div class="field">
+      <label for="inp-name">Nama Karakter</label>
+      <input id="inp-name" type="text" maxlength="28" value="Raka Pratama" />
+    </div>
+    <div class="field">
+      <label for="inp-city">Kota Kelahiran</label>
+      <select id="inp-city">
+        <option value="Semarang">Semarang</option>
+        <option value="Yogyakarta">Yogyakarta</option>
+        <option value="Bandung">Bandung</option>
+        <option value="Jakarta">Jakarta</option>
+        <option value="Surabaya">Surabaya</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="inp-talent">Bakat Bawaan</label>
+      <select id="inp-talent">
+        <option value="tech">Teknologi &amp; Coding (+Cerdas)</option>
+        <option value="biz">Bisnis &amp; Negosiasi (+Karisma)</option>
+        <option value="sport">Atletis &amp; Disiplin (+Kesehatan)</option>
+        <option value="art">Seni &amp; Kreatif (+Bahagia)</option>
+      </select>
+    </div>
+    <div class="choice-list">
+      <button class="btn-age" id="btn-start-life">Mulai Dari Umur 0 Tahun</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SAVE_KEY = "retrobit_life_save_v1";
+  let state = null;
+  let activeTab = "aktivitas";
+  let pendingEvent = null;
+
+  const clamp = (n, min = 0, max = 100) => Math.max(min, Math.min(max, Math.round(n)));
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const fmtRp = (n) => {
+    const sign = n < 0 ? "-" : "";
+    return `${sign}Rp ${Math.abs(Math.round(n)).toLocaleString("id-ID")}`;
+  };
+
+  const JOBS = [
+    { id: "barista", title: "Barista Paruh Waktu", minAge: 16, minInt: 0, pay: 18_000_000, stage: "Pemula" },
+    { id: "freelance", title: "Freelance Web / Desain", minAge: 18, minInt: 55, pay: 48_000_000, stage: "Teknologi" },
+    { id: "junior_dev", title: "Junior Software Engineer", minAge: 20, minInt: 68, pay: 84_000_000, stage: "Teknologi" },
+    { id: "researcher", title: "Asisten Riset & Data", minAge: 21, minInt: 74, pay: 76_000_000, stage: "Akademik" },
+    { id: "senior_dev", title: "Systems / Rust Engineer", minAge: 24, minInt: 82, pay: 180_000_000, stage: "Senior" },
+    { id: "founder", title: "Founder Startup Produk", minAge: 22, minInt: 70, minCha: 65, pay: 145_000_000, stage: "Bisnis" },
+    { id: "exec", title: "VP Product & Operations", minAge: 30, minInt: 80, minCha: 75, pay: 320_000_000, stage: "Eksekutif" }
+  ];
+
+  const ASSETS = [
+    { id: "motor", name: "Motor Harian", price: 18_000_000, joy: 6, upkeep: 1_500_000 },
+    { id: "laptop", name: "Workstation Laptop Pro", price: 24_000_000, int: 6, upkeep: 500_000 },
+    { id: "kost", name: "Kamar Kost Produktif", price: 260_000_000, income: 24_000_000, upkeep: 3_000_000 },
+    { id: "rumah", name: "Rumah Minimalis", price: 650_000_000, joy: 14, upkeep: 8_000_000 }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: "grad_uni", title: "Sarjana Tangguh", check: (s) => s.eduLevel >= 3 },
+    { id: "first_100m", title: "100 Juta Pertama", check: (s) => netWorth(s) >= 100_000_000 },
+    { id: "billionaire", title: "Miliarder Lokal", check: (s) => netWorth(s) >= 1_000_000_000 },
+    { id: "wise", title: "Otak Encer (95+)", check: (s) => s.stats.int >= 95 },
+    { id: "healthy_60", title: "Prima di Usia 60", check: (s) => s.age >= 60 && s.stats.hp >= 70 },
+    { id: "legend_80", title: "Hidup Panjang (80+)", check: (s) => s.age >= 80 }
+  ];
+
+  const EVENTS = [
+    {
+      minAge: 5, maxAge: 11,
+      title: "Kompetisi Menggambar & Sains SD",
+      desc: "Guru mengajakmu ikut lomba tingkat kota minggu depan. Kamu mau fokus yang mana?",
+      choices: [
+        { label: "Latihan sains sungguh-sungguh (+Cerdas)", run: (s) => { mod(s, { int: 7, joy: -2 }); addLog(s, "Kamu meraih juara 2 lomba sains kota!", "good"); } },
+        { label: "Main bareng teman sepulang sekolah (+Bahagia, +Karisma)", run: (s) => { mod(s, { joy: 8, cha: 5 }); addLog(s, "Masa kecilmu terasa sangat seru.", "good"); } }
+      ]
+    },
+    {
+      minAge: 13, maxAge: 17,
+      title: "Proyek Laptop Pertamamu",
+      desc: "Kamu menemukan tutorial membuat game & skrip otomasi ringan di komputer lama.",
+      choices: [
+        { label: "Belajar coding & otomasi (+Cerdas, peluang karier)", run: (s) => { mod(s, { int: 9, joy: 3 }); s.money += 1_500_000; addLog(s, "Proyek kecilmu dibeli guru untuk media ajar (+Rp 1.500.000).", "good"); } },
+        { label: "Ikut ekskul olahraga & futsal (+Kesehatan, +Karisma)", run: (s) => { mod(s, { hp: 8, cha: 6 }); addLog(s, "Staminamu meningkat pesat dan teman makin banyak.", "good"); } }
+      ]
+    },
+    {
+      minAge: 18, maxAge: 28,
+      title: "Tawaran Proyek Malam Minggu",
+      desc: "Seorang klien menawarkan proyek kilat dengan bayaran lumayan besar, tapi akhir pekanmu habis.",
+      choices: [
+        { label: "Ambil proyeknya (+Rp 18 jt, -Kesehatan)", run: (s) => { s.money += 18_000_000; mod(s, { hp: -6, int: 4, joy: -4 }); addLog(s, "Proyek selesai tepat waktu! Tabungan bertambah Rp 18 juta.", "good"); } },
+        { label: "Tolak & istirahat cukup (+Kesehatan, +Bahagia)", run: (s) => { mod(s, { hp: 6, joy: 7 }); addLog(s, "Kamu menjaga keseimbangan hidup dan tetap segar.", "good"); } }
+      ]
+    },
+    {
+      minAge: 20, maxAge: 55,
+      title: "Peluang Investasi Komunitas",
+      desc: "Teman kuliah mengajak patungan bisnis kedai kopi & ruang baca.",
+      choices: [
+        { label: "Ikut patungan Rp 25 jt (Risiko/Untung)", run: (s) => {
+          if (s.money < 25_000_000) { addLog(s, "Saldo belum cukup untuk ikut patungan.", "bad"); return; }
+          s.money -= 25_000_000;
+          if (Math.random() < 0.58 + (s.stats.cha / 500)) {
+            const gain = 58_000_000;
+            s.money += gain;
+            mod(s, { joy: 8, cha: 4 });
+            addLog(s, `Bisnis ramai! Bagianmu kembali ${fmtRp(gain)}.`, "good");
+          } else {
+            mod(s, { joy: -8 });
+            addLog(s, "Kedai sepi pengunjung, modal Rp 25 jt belum kembali.", "bad");
+          }
+        } },
+        { label: "Simpan saja di dana darurat (Aman)", run: (s) => { s.savings += 2_000_000; mod(s, { int: 2 }); addLog(s, "Kamu bermain aman dan menambah cadangan tabungan.", ""); } }
+      ]
+    },
+    {
+      minAge: 26, maxAge: 70,
+      title: "Tawaran Seminar & Jaringan",
+      desc: "Kamu diundang menjadi pembicara utama pada acara teknologi & riset lokal.",
+      choices: [
+        { label: "Terima & persiapkan materi terbaik (+Karisma, +Uang)", run: (s) => { mod(s, { cha: 8, int: 4, joy: 4 }); s.money += 12_000_000; addLog(s, "Presentasimu viral! Honor & relasi baru berdatangan.", "good"); } },
+        { label: "Hadir sebagai peserta santai (+Cerdas, +Bahagia)", run: (s) => { mod(s, { int: 3, joy: 4 }); addLog(s, "Kamu mendapat beberapa ide segar tanpa tekanan.", ""); } }
+      ]
+    },
+    {
+      minAge: 35, maxAge: 85,
+      title: "Peringatan Pola Tidur",
+      desc: "Terlalu sering begadang mulai membuat badan terasa mudah lelah.",
+      choices: [
+        { label: "Ubah jadwal tidur & cek lab (Rp 2 jt, +Kesehatan)", run: (s) => { s.money -= 2_000_000; mod(s, { hp: 12, joy: 4 }); addLog(s, "Hasil check-up bagus setelah tidur teratur!", "good"); } },
+        { label: "Abaikan dulu (-Kesehatan)", run: (s) => { mod(s, { hp: -12, joy: -3 }); addLog(s, "Kamu tetap memaksakan diri dan daya tahan tubuh turun.", "bad"); } }
+      ]
+    },
+    {
+      minAge: 10, maxAge: 75,
+      title: "Rezeki Tak Terduga",
+      desc: "Kamu menemukan buku catatan lama berisi ide brilian atau memenangkan undian kecil.",
+      choices: [
+        { label: "Ambil hadiah tunai (+Rp 5 jt)", run: (s) => { s.money += 5_000_000; mod(s, { joy: 6 }); addLog(s, "Lumayan! Tambahan saldo Rp 5.000.000.", "good"); } },
+        { label: "Sumbangkan setengahnya (+Bahagia, +Karisma)", run: (s) => { s.money += 2_500_000; mod(s, { joy: 11, cha: 7 }); addLog(s, "Hati terasa lega dan orang-orang menghargaimu.", "good"); } }
+      ]
+    }
+  ];
+
+  function createNewState(name, city, talent) {
+    const stats = {
+      hp: rand(70, 88),
+      joy: rand(68, 86),
+      int: rand(58, 78),
+      cha: rand(55, 76)
+    };
+    if (talent === "tech") stats.int = clamp(stats.int + 12);
+    if (talent === "biz") stats.cha = clamp(stats.cha + 12);
+    if (talent === "sport") stats.hp = clamp(stats.hp + 12);
+    if (talent === "art") stats.joy = clamp(stats.joy + 12);
+
+    const s = {
+      name: (name || "Raka Pratama").trim(),
+      city: city || "Semarang",
+      talent,
+      age: 0,
+      alive: true,
+      causeOfDeath: "",
+      money: 500_000,
+      savings: 0,
+      invest: 0,
+      stats,
+      eduLevel: 0, // 0 balita, 1 SD, 2 SMP/SMA, 3 Kuliah
+      job: null,
+      assets: [],
+      achievements: [],
+      actedThisYear: {},
+      relations: [
+        { name: "Ibu", role: "Orang Tua", bond: rand(80, 96) },
+        { name: "Ayah", role: "Orang Tua", bond: rand(75, 94) },
+        { name: "Dina", role: "Sahabat", bond: rand(65, 88) }
+      ],
+      logs: []
+    };
+    addLog(s, `Lahir di ${s.city} dengan bakat ${talentLabel(talent)}. Perjalanan hidupmu dimulai!`, "age");
+    return s;
+  }
+
+  const talentLabel = (t) => ({ tech: "Teknologi", biz: "Bisnis", sport: "Atletis", art: "Kreatif" }[t] || "Umum");
+  const avatarForAge = (age, alive) => {
+    if (!alive) return "ðŸª¦";
+    if (age < 5) return "ðŸ‘¶";
+    if (age < 13) return "ðŸ§’";
+    if (age < 22) return "ðŸ§‘";
+    if (age < 55) return "ðŸ§‘â€ðŸ’»";
+    return "ðŸ§“";
+  };
+  const stageLabel = (s) => {
+    if (!s.alive) return "Wafat";
+    if (s.job) return s.job.title;
+    if (s.age < 6) return "Balita";
+    if (s.age < 12) return "Pelajar SD";
+    if (s.age < 18) return "Pelajar SMP/SMA";
+    if (s.age < 22 && s.eduLevel >= 2) return "Mahasiswa";
+    return "Mencari Arah";
+  };
+  const netWorth = (s) => s.money + s.savings + s.invest + s.assets.reduce((acc, id) => {
+    const a = ASSETS.find((x) => x.id === id);
+    return acc + (a ? a.price : 0);
+  }, 0);
+
+  function mod(s, delta) {
+    if (delta.hp) s.stats.hp = clamp(s.stats.hp + delta.hp);
+    if (delta.joy) s.stats.joy = clamp(s.stats.joy + delta.joy);
+    if (delta.int) s.stats.int = clamp(s.stats.int + delta.int);
+    if (delta.cha) s.stats.cha = clamp(s.stats.cha + delta.cha);
+  }
+
+  function addLog(s, text, kind = "") {
+    s.logs.push({ age: s.age, text, kind });
+    if (s.logs.length > 120) s.logs.shift();
+  }
+
+  function checkAchievements(s) {
+    for (const a of ACHIEVEMENTS) {
+      if (!s.achievements.includes(a.id) && a.check(s)) {
+        s.achievements.push(a.id);
+        addLog(s, `ðŸ† Pencapaian terbuka: ${a.title}!`, "good");
+      }
+    }
+  }
+
+  function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return null;
+  }
+
+  function showEvent(ev) {
+    pendingEvent = ev;
+    document.getElementById("ev-title").textContent = ev.title;
+    document.getElementById("ev-desc").textContent = ev.desc;
+    const box = document.getElementById("ev-choices");
+    box.innerHTML = "";
+    ev.choices.forEach((ch) => {
+      const btn = document.createElement("button");
+      btn.className = "choice-btn";
+      btn.textContent = ch.label;
+      btn.addEventListener("click", () => {
+        document.getElementById("event-modal").classList.add("hidden");
+        ch.run(state);
+        pendingEvent = null;
+        checkAchievements(state);
+        save();
+        render();
+      });
+      box.appendChild(btn);
+    });
+    document.getElementById("event-modal").classList.remove("hidden");
+  }
+
+  function ageUp() {
+    if (!state.alive || pendingEvent) return;
+    state.age += 1;
+    state.actedThisYear = {};
+
+    // Natural aging & education progression
+    if (state.age === 6) { state.eduLevel = 1; addLog(state, "Masuk Sekolah Dasar! Dunia baru terbuka.", "age"); }
+    else if (state.age === 12) { state.eduLevel = 2; addLog(state, "Naik jenjang SMP/SMA. Saatnya gali bakatmu!", "age"); }
+    else if (state.age === 18) {
+      addLog(state, "Lulus SMA! Kamu bebas bekerja, merintis bisnis, atau kuliah (tab Karier).", "age");
+    } else if (state.age === 22 && state.eduLevel === 2) {
+      // slight passive bonus
+    } else {
+      addLog(state, `Ulang tahun ke-${state.age}.`, "age");
+    }
+
+    // Annual job salary & living cost
+    if (state.job) {
+      const bonus = Math.round(state.job.pay * (state.stats.int / 450));
+      const earn = state.job.pay + bonus;
+      state.money += earn;
+      addLog(s_ref(), `Gaji tahunan (${state.job.title}): +${fmtRp(earn)}.`, "good");
+    }
+    if (state.age >= 18) {
+      const living = state.job ? 18_000_000 : 6_000_000;
+      state.money -= living;
+    }
+
+    // Assets upkeep / rental income
+    for (const id of state.assets) {
+      const a = ASSETS.find((x) => x.id === id);
+      if (!a) continue;
+      if (a.income) state.money += a.income;
+      if (a.upkeep) state.money -= a.upkeep;
+    }
+
+    // Savings & investment yield
+    if (state.savings > 0) state.savings = Math.round(state.savings * 1.04);
+    if (state.invest > 0) {
+      const rate = 1 + (Math.random() * 0.24 - 0.08);
+      const diff = Math.round(state.invest * rate) - state.invest;
+      state.invest += diff;
+      addLog(state, `Imbal hasil investasi tahun ini: ${diff >= 0 ? "+" : ""}${fmtRp(diff)}.`, diff >= 0 ? "good" : "bad");
+    }
+
+    // Natural stat drift
+    if (state.age > 45) mod(state, { hp: -rand(1, 3) });
+    if (state.age > 65) mod(state, { hp: -rand(2, 5) });
+    if (state.money < -20_000_000) mod(state, { joy: -6 });
+    state.relations.forEach((r) => { r.bond = clamp(r.bond - rand(0, 2)); });
+
+    // Death check
+    if (state.stats.hp <= 0 || (state.age >= 78 && Math.random() < (state.age - 74) * 0.08) || state.age >= 102) {
+      state.alive = false;
+      state.causeOfDeath = state.stats.hp <= 0 ? "Kesehatan habis karena kelelahan." : "Berpulang dengan tenang di usia lanjut.";
+      addLog(state, `ðŸ•Šï¸ ${state.name} wafat pada usia ${state.age} tahun. ${state.causeOfDeath}`, "bad");
+      save();
+      render();
+      return;
+    }
+
+    // Random life event (~68% chance)
+    const eligible = EVENTS.filter((e) => state.age >= e.minAge && state.age <= e.maxAge);
+    if (eligible.length && Math.random() < 0.68) {
+      showEvent(pick(eligible));
+    }
+
+    checkAchievements(state);
+    save();
+    render();
+  }
+  const s_ref = () => state;
+
+  function doAction(key, cost, delta, msg, onlyOnce = true) {
+    if (!state.alive) return;
+    if (onlyOnce && state.actedThisYear[key]) return;
+    if (cost > 0 && state.money < cost) {
+      addLog(state, "Saldo belum cukup untuk aktivitas ini.", "bad");
+      render(); return;
+    }
+    if (onlyOnce) state.actedThisYear[key] = true;
+    state.money -= cost;
+    mod(state, delta);
+    addLog(state, msg, "good");
+    checkAchievements(state);
+    save();
+    render();
+  }
+
+  function renderPanel() {
+    const p = document.getElementById("panel-box");
+    p.innerHTML = "";
+    if (!state.alive) {
+      p.innerHTML = `
+        <div class="list-row"><div><strong>Ringkasan Akhir Hidup</strong><br/><span style="color:var(--muted)">Umur ${state.age} th â€¢ Kekayaan Bersih ${fmtRp(netWorth(state))} â€¢ ${state.achievements.length}/${ACHIEVEMENTS.length} Pencapaian</span></div></div>
+        <div class="choice-list" style="margin-top:8px"><button class="btn-age" id="dead-restart">Mulai Generasi Baru</button></div>`;
+      document.getElementById("dead-restart").addEventListener("click", () => document.getElementById("new-modal").classList.remove("hidden"));
+      return;
+    }
+
+    if (activeTab === "aktivitas") {
+      const g = document.createElement("div");
+      g.className = "action-grid";
+      const list = [
+        { k: "belajar", t: "ðŸ“š Belajar & Riset", d: "+Cerdas (6) â€¢ Gratis", c: 0, dl: { int: 6, joy: -1 }, m: "Kamu menghabiskan waktu membaca & melatih logika." },
+        { k: "olahraga", t: "ðŸƒ Olahraga Rutin", d: "+Kesehatan (7), +Bahagia (2)", c: 0, dl: { hp: 7, joy: 2 }, m: "Tubuh terasa lebih bugar dan tidur lebih nyenyak." },
+        { k: "meditasi", t: "ðŸ§˜ Istirahat & Refleksi", d: "+Bahagia (7), +Kesehatan (2)", c: 0, dl: { joy: 7, hp: 2 }, m: "Pikiran kembali tenang dan fokus." },
+        { k: "sosial", t: "â˜• Nongkrong & Relasi", d: "+Karisma (6), +Bahagia (4)", c: 300_000, dl: { cha: 6, joy: 4 }, m: "Koneksi pertemanan dan kepercayaan dirimu naik." },
+        { k: "kursus", t: "ðŸŽ“ Kursus Kilat Skill", d: "+Cerdas (9), +Karisma (3) â€¢ Rp 3 jt", c: 3_000_000, dl: { int: 9, cha: 3 }, m: "Kamu menyelesaikan sertifikasi baru!" },
+        { k: "liburan", t: "âœˆï¸ Liburan Singkat", d: "+Bahagia (14), +Kesehatan (4) â€¢ Rp 6 jt", c: 6_000_000, dl: { joy: 14, hp: 4 }, m: "Perjalanan liburan mengisi ulang semangatmu." }
+      ];
+      list.forEach((a) => {
+        const b = document.createElement("button");
+        b.className = "act-btn";
+        b.disabled = !!state.actedThisYear[a.k] || (a.c > 0 && state.money < a.c);
+        b.innerHTML = `<span class="t">${a.t}</span><span class="d">${state.actedThisYear[a.k] ? "Sudah dilakukan tahun ini" : a.d}</span>`;
+        b.addEventListener("click", () => doAction(a.k, a.c, a.dl, a.m));
+        g.appendChild(b);
+      });
+      p.appendChild(g);
+    } else if (activeTab === "karier") {
+      if (state.age >= 18 && state.eduLevel < 3) {
+        const eduRow = document.createElement("div");
+        eduRow.className = "list-row";
+        eduRow.innerHTML = `<div><strong>ðŸŽ“ Kuliah Sarjana</strong><br/><span style="color:var(--muted)">Biaya Rp 15 jt â€¢ +12 Cerdas &amp; gelar Sarjana</span></div>`;
+        const b = document.createElement("button");
+        b.className = "mini-btn";
+        b.textContent = "Daftar";
+        b.disabled = state.money < 15_000_000;
+        b.addEventListener("click", () => {
+          state.money -= 15_000_000;
+          state.eduLevel = 3;
+          mod(state, { int: 12, cha: 4 });
+          addLog(state, "Kamu lulus Sarjana dan siap mengejar karier bergaji tinggi!", "good");
+          checkAchievements(state); save(); render();
+        });
+        eduRow.appendChild(b);
+        p.appendChild(eduRow);
+      }
+      if (state.job) {
+        const cur = document.createElement("div");
+        cur.className = "list-row";
+        cur.innerHTML = `<div><strong>Pekerjaan Aktif: ${state.job.title}</strong><br/><span style="color:var(--good)">Gaji: ${fmtRp(state.job.pay)}/th</span></div>`;
+        const resign = document.createElement("button");
+        resign.className = "mini-btn danger";
+        resign.textContent = "Resign";
+        resign.addEventListener("click", () => {
+          addLog(state, `Kamu mengundurkan diri dari ${state.job.title}.`, "");
+          state.job = null; save(); render();
+        });
+        cur.appendChild(resign);
+        p.appendChild(cur);
+      }
+      JOBS.forEach((j) => {
+        const row = document.createElement("div");
+        row.className = "list-row";
+        const okAge = state.age >= j.minAge;
+        const okInt = state.stats.int >= (j.minInt || 0);
+        const okCha = state.stats.cha >= (j.minCha || 0);
+        const req = `Min ${j.minAge}th â€¢ Cerdas ${j.minInt}${j.minCha ? ` â€¢ Karisma ${j.minCha}` : ""}`;
+        row.innerHTML = `<div><strong>${j.title}</strong> <span class="tag">${j.stage}</span><br/><span style="color:var(--muted)">${fmtRp(j.pay)}/th â€¢ ${req}</span></div>`;
+        const btn = document.createElement("button");
+        btn.className = "mini-btn";
+        btn.textContent = state.job?.id === j.id ? "Aktif" : "Lamar";
+        btn.disabled = !okAge || !okInt || !okCha || state.job?.id === j.id;
+        btn.addEventListener("click", () => {
+          state.job = j;
+          addLog(state, `Diterima sebagai ${j.title} (${fmtRp(j.pay)}/th)!`, "good");
+          save(); render();
+        });
+        row.appendChild(btn);
+        p.appendChild(row);
+      });
+    } else if (activeTab === "keuangan") {
+      const bank = document.createElement("div");
+      bank.className = "list-row";
+      bank.innerHTML = `<div><strong>ðŸ¦ Tabungan (4%/th): ${fmtRp(state.savings)}</strong><br/><span style="color:var(--muted)">ðŸ“ˆ Investasi Indeks (-8% s/d +16%/th): ${fmtRp(state.invest)}</span></div>`;
+      p.appendChild(bank);
+
+      const ctrl = document.createElement("div");
+      ctrl.className = "action-grid";
+      ctrl.style.marginBottom = "10px";
+      const finActs = [
+        { t: "Setor Tabungan Rp 5 jt", d: "Pindah ke bunga aman 4%/th", fn: () => { if (state.money >= 5_000_000) { state.money -= 5_000_000; state.savings += 5_000_000; addLog(state, "Menabung Rp 5.000.000.", "good"); } } },
+        { t: "Tarik Tabungan Rp 5 jt", d: "Cairkan ke saldo tunai", fn: () => { if (state.savings >= 5_000_000) { state.savings -= 5_000_000; state.money += 5_000_000; addLog(state, "Menarik tabungan Rp 5.000.000.", ""); } } },
+        { t: "Investasi Rp 10 jt", d: "Imbal hasil fluktuatif", fn: () => { if (state.money >= 10_000_000) { state.money -= 10_000_000; state.invest += 10_000_000; addLog(state, "Menempatkan Rp 10.000.000 ke investasi indeks.", "good"); } } },
+        { t: "Jual Investasi Rp 10 jt", d: "Ambil profit ke saldo tunai", fn: () => { if (state.invest >= 10_000_000) { state.invest -= 10_000_000; state.money += 10_000_000; addLog(state, "Mencairkan investasi Rp 10.000.000.", ""); } } }
+      ];
+      finActs.forEach((f) => {
+        const b = document.createElement("button");
+        b.className = "act-btn";
+        b.innerHTML = `<span class="t">${f.t}</span><span class="d">${f.d}</span>`;
+        b.addEventListener("click", () => { f.fn(); checkAchievements(state); save(); render(); });
+        ctrl.appendChild(b);
+      });
+      p.appendChild(ctrl);
+
+      ASSETS.forEach((a) => {
+        const owned = state.assets.includes(a.id);
+        const row = document.createElement("div");
+        row.className = "list-row";
+        row.innerHTML = `<div><strong>${a.name}</strong><br/><span style="color:var(--muted)">${fmtRp(a.price)}${a.income ? ` â€¢ Sewa +${fmtRp(a.income)}/th` : ""}</span></div>`;
+        const b = document.createElement("button");
+        b.className = "mini-btn";
+        b.textContent = owned ? "Dimiliki" : "Beli";
+        b.disabled = owned || state.money < a.price;
+        b.addEventListener("click", () => {
+          state.money -= a.price;
+          state.assets.push(a.id);
+          if (a.joy) mod(state, { joy: a.joy });
+          if (a.int) mod(state, { int: a.int });
+          addLog(state, `Berhasil membeli aset: ${a.name}!`, "good");
+          checkAchievements(state); save(); render();
+        });
+        row.appendChild(b);
+        p.appendChild(row);
+      });
+    } else if (activeTab === "relasi") {
+      state.relations.forEach((r, idx) => {
+        const row = document.createElement("div");
+        row.className = "list-row";
+        row.innerHTML = `<div><strong>${r.name}</strong> <span class="tag">${r.role}</span><br/><span style="color:var(--muted)">Kedekatan: ${r.bond}%</span></div>`;
+        const b = document.createElement("button");
+        b.className = "mini-btn";
+        b.textContent = "Ngobrol";
+        b.disabled = !!state.actedThisYear[`rel_${idx}`];
+        b.addEventListener("click", () => {
+          state.actedThisYear[`rel_${idx}`] = true;
+          r.bond = clamp(r.bond + rand(6, 12));
+          mod(state, { joy: 4, cha: 2 });
+          addLog(state, `Kamu meluangkan waktu bersama ${r.name} (+kedekatan).`, "good");
+          save(); render();
+        });
+        row.appendChild(b);
+        p.appendChild(row);
+      });
+      if (state.age >= 18 && !state.relations.some((r) => r.role === "Pasangan")) {
+        const row = document.createElement("div");
+        row.className = "list-row";
+        row.innerHTML = `<div><strong>ðŸ’˜ Kenalan Baru</strong><br/><span style="color:var(--muted)">Coba perluas lingkaran &amp; cari pasangan</span></div>`;
+        const b = document.createElement("button");
+        b.className = "mini-btn";
+        b.textContent = "Cari";
+        b.disabled = !!state.actedThisYear.date;
+        b.addEventListener("click", () => {
+          state.actedThisYear.date = true;
+          if (Math.random() < 0.45 + state.stats.cha / 200) {
+            const partnerName = pick(["Nadia", "Alya", "Rafi", "Tania", "Bima", "Kirana"]);
+            state.relations.push({ name: partnerName, role: "Pasangan", bond: rand(70, 88) });
+            mod(state, { joy: 12 });
+            addLog(state, `Kamu menjalin hubungan baru dengan ${partnerName}!`, "good");
+          } else {
+            addLog(state, "Belum cocok kali ini, terus tingkatkan karismamu.", "");
+          }
+          save(); render();
+        });
+        row.appendChild(b);
+        p.appendChild(row);
+      }
+    } else if (activeTab === "profil") {
+      const achHtml = ACHIEVEMENTS.map((a) =>
+        `<span class="tag" style="${state.achievements.includes(a.id) ? "background:rgba(52,211,153,0.18);color:var(--good);border-color:var(--good)" : "opacity:0.45"}">${state.achievements.includes(a.id) ? "âœ“" : "â—‹"} ${a.title}</span>`
+      ).join("");
+      p.innerHTML = `
+        <div class="list-row"><div><strong>${state.name}</strong> â€¢ ${state.city}<br/><span style="color:var(--muted)">Bakat: ${talentLabel(state.talent)} â€¢ Kekayaan Bersih: ${fmtRp(netWorth(state))}</span></div></div>
+        <div class="list-row"><div><strong>Aset Dimiliki:</strong> ${state.assets.length ? state.assets.map((id) => ASSETS.find((x) => x.id === id)?.name).join(", ") : "Belum ada"}</div></div>
+        <div style="margin-top:8px"><div style="font-size:0.75rem;font-weight:700;color:var(--muted);margin-bottom:6px">PENCAPAIAN (${state.achievements.length}/${ACHIEVEMENTS.length})</div>${achHtml}</div>
+      `;
+    }
+  }
+
+  function render() {
+    document.getElementById("avatar-el").textContent = avatarForAge(state.age, state.alive);
+    document.getElementById("name-el").textContent = `${state.name} (${state.age} th)`;
+    document.getElementById("meta-el").textContent = `${state.city} â€¢ ${stageLabel(state)}`;
+    const mEl = document.getElementById("money-el");
+    mEl.textContent = fmtRp(state.money);
+    mEl.className = "val" + (state.money < 0 ? " neg" : "");
+
+    [["hp", "hp"], ["joy", "joy"], ["int", "int"], ["cha", "cha"]].forEach(([k, id]) => {
+      document.getElementById(`v-${id}`).textContent = state.stats[k];
+      document.getElementById(`b-${id}`).style.width = `${state.stats[k]}%`;
+    });
+
+    const logBox = document.getElementById("log-box");
+    logBox.innerHTML = state.logs.slice().reverse().map((e) =>
+      `<div class="log-entry ${e.kind}"><span class="yr">Umur ${e.age}</span>${e.text}</div>`
+    ).join("");
+
+    document.getElementById("btn-age").disabled = !state.alive;
+    renderPanel();
+  }
+
+  // Bind UI controls
+  document.getElementById("btn-age").addEventListener("click", ageUp);
+  document.getElementById("btn-new").addEventListener("click", () => {
+    document.getElementById("new-modal").classList.remove("hidden");
+  });
+  document.getElementById("btn-start-life").addEventListener("click", () => {
+    const nm = document.getElementById("inp-name").value;
+    const ct = document.getElementById("inp-city").value;
+    const tl = document.getElementById("inp-talent").value;
+    state = createNewState(nm, ct, tl);
+    document.getElementById("new-modal").classList.add("hidden");
+    save(); render();
+  });
+  document.getElementById("btn-export").addEventListener("click", async () => {
+    const summary = `RetroBit Life â€” ${state.name} (${state.age} th, ${state.city})\nStatus: ${stageLabel(state)}\nKekayaan Bersih: ${fmtRp(netWorth(state))}\nStats: HP ${state.stats.hp} | Bahagia ${state.stats.joy} | Cerdas ${state.stats.int} | Karisma ${state.stats.cha}\nPencapaian: ${state.achievements.length}/${ACHIEVEMENTS.length}`;
+    try { await navigator.clipboard.writeText(summary); addLog(state, "ðŸ“‹ Ringkasan hidup disalin ke clipboard.", "good"); render(); }
+    catch (_) { addLog(state, summary.replace(/\n/g, " â€¢ "), ""); render(); }
+  });
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+      t.classList.add("active");
+      activeTab = t.dataset.tab;
+      renderPanel();
+    });
+  });
+
+  // Boot
+  state = load() || createNewState("Raka Pratama", "Semarang", "tech");
+  render();
+})();
+</script>
+</body>
+</html>
+
